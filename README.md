@@ -7,10 +7,11 @@ Kameradan sürücünün uyuyup uyumadığını ve ne kadar yorgun olduğunu anla
 - **Uyanma testi:** Alarm, göz açılınca susmaz. Sürücü rastgele verilen bir görevi (3 kez göz kırp, ağzını aç, başını yana eğ) yaparak uyandığını kanıtlar. Tepki süresi de ölçülür.
 - **Yol öncesi risk puanı:** Uyku saati, yolculuk süresi, sürücünün hissi, saat ve sağlık durumuna göre 0-100 arası puan verilir. Risk yükseldikçe takip daha hassas çalışır.
 - **Sürücü değiştirme önerisi:** Yorgunluk yüksekse program başka bir sürücüye geçilmesini önerir.
+- **Acil durum:** Alarm en yüksek seviyede 15 saniye çalmasına rağmen sürücü uyanmazsa ekran kırmızıya döner ve 10 saniyelik geri sayım başlar. Sürücü "İyiyim" demezse acil durum kişisinin bilgileri gösterilir. (Simülasyon: program gerçek arama yapmaz.)
 
 ## Ekranlar
 
-1. **Sürücü seçimi:** Fotoğraflı sürücü kartları, ekleme, düzenleme ve son yolculuk özeti
+1. **Sürücü seçimi:** Fotoğraflı sürücü kartları, acil durum kişisi, ekleme, düzenleme ve son yolculuk özeti
 2. **Sağlık bilgileri:** Uykuyu etkileyebilecek durumlar
 3. **Yola çıkmadan önce:** Sorular ve canlı hesaplanan risk puanı
 4. **Canlı takip:** Kamera, yorgunluk skoru, göz açıklığı grafiği, alarm ve uyanma testi
@@ -34,7 +35,7 @@ python app.py
 
 Video dosyasıyla denemek için: `python app.py video.mp4`
 
-Takip ekranında: `k` kalibrasyon, `i` görüntü iyileştirme, `t` uyanma testi.
+Takip ekranında: `k` kalibrasyon, `i` görüntü iyileştirme, `t` uyanma testi, `boşluk` acil durumda "İyiyim".
 
 Arayüzsüz, tek pencerelik sürüm de çalışır: `python uyku_tespiti_pro.py`
 
@@ -57,6 +58,7 @@ Ekrandaki gri, eşikleme ve morfoloji görüntüleri göz bölgesindeki adımlar
 | `motor.py` | Her kamera karesini sırayla hesaplardan geçirir |
 | `alarm.py` | 10 seviyeli yükselen alarm |
 | `uyanma_testi.py` | Uyanma testi |
+| `acil_durum.py` | Acil durum geri sayımı ve bildirimi |
 | `risk.py` | Yol öncesi risk puanı |
 | `veritabani.py` | Sürücü ve yolculuk kayıtları (SQLite) |
 | `tema.py` | Renkler, gündüz ve gece modu |
@@ -65,6 +67,6 @@ Ekrandaki gri, eşikleme ve morfoloji görüntüleri göz bölgesindeki adımlar
 
 ## Gizlilik ve sınırlar
 
-Sürücü bilgileri, sağlık bilgileri ve fotoğraflar sadece bilgisayarda (`surucular.db`, `profiller/`) saklanır ve GitHub'a yüklenmez.
+Sürücü bilgileri, acil durum kişileri, sağlık bilgileri ve fotoğraflar sadece bilgisayarda (`surucular.db`, `profiller/`) saklanır ve GitHub'a yüklenmez.
 
 Tıbbi bir cihaz değildir. Koyu gözlük, çok düşük ışık ve yüzün kameradan uzaklaşması sonucu bozabilir.

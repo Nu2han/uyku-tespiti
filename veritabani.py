@@ -25,7 +25,9 @@ class Veritabani:
                 plaka TEXT,
                 ehliyet TEXT,
                 foto TEXT,
-                rahatsizlik TEXT DEFAULT ''
+                rahatsizlik TEXT DEFAULT '',
+                acil_ad TEXT DEFAULT '',
+                acil_tel TEXT DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS yolculuk (
                 id INTEGER PRIMARY KEY,
@@ -42,6 +44,13 @@ class Veritabani:
             );
         """)
 
+        # Eski surumde olusturulan dosyada acil durum sutunlari yoksa eklenir
+        sutunlar = [s["name"] for s in self.db.execute("PRAGMA table_info(surucu)")]
+        for sutun in ("acil_ad", "acil_tel"):
+            if sutun not in sutunlar:
+                self.db.execute(f"ALTER TABLE surucu ADD COLUMN {sutun} TEXT DEFAULT ''")
+        self.db.commit()
+
     # ---------- Suruculer ----------
     def suruculer(self):
         return [dict(s) for s in self.db.execute("SELECT * FROM surucu ORDER BY ad")]
@@ -52,13 +61,16 @@ class Veritabani:
 
     def surucu_kaydet(self, bilgi):
         """bilgi'de id varsa gunceller, yoksa yeni surucu ekler. id'yi dondurur."""
-        alanlar = (bilgi["ad"], bilgi["yas"], bilgi["plaka"], bilgi["ehliyet"], bilgi.get("foto"))
+        alanlar = (bilgi["ad"], bilgi["yas"], bilgi["plaka"], bilgi["ehliyet"], bilgi.get("foto"),
+                   bilgi.get("acil_ad", ""), bilgi.get("acil_tel", ""))
         if bilgi.get("id"):
-            self.db.execute("UPDATE surucu SET ad=?, yas=?, plaka=?, ehliyet=?, foto=? WHERE id=?",
+            self.db.execute("UPDATE surucu SET ad=?, yas=?, plaka=?, ehliyet=?, foto=?, "
+                            "acil_ad=?, acil_tel=? WHERE id=?",
                             (*alanlar, bilgi["id"]))
             id = bilgi["id"]
         else:
-            id = self.db.execute("INSERT INTO surucu (ad, yas, plaka, ehliyet, foto) VALUES (?,?,?,?,?)",
+            id = self.db.execute("INSERT INTO surucu (ad, yas, plaka, ehliyet, foto, acil_ad, acil_tel) "
+                                 "VALUES (?,?,?,?,?,?,?)",
                                  alanlar).lastrowid
         self.db.commit()
         return id

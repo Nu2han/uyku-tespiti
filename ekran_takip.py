@@ -4,6 +4,7 @@
 # Tuslar: k = kalibrasyon, i = goruntu iyilestirme, t = uyanma testi
 # ============================================================
 
+import math
 import time
 import tkinter as tk
 
@@ -49,6 +50,7 @@ class TakipEkrani(Ekran):
         for tus, is_ in (("k", self.kalibrasyon), ("i", self.iyilestirme_degistir),
                          ("t", self.test_degistir)):
             self.uyg.bind(f"<KeyPress-{tus}>", lambda _, f=is_: f())
+        self.uyg.bind("<space>", lambda _: self.iyiyim())       # bosluk tusu = "Iyiyim"
 
         if devir:                                    # yolculuk kesilmeden devam eder
             self.__dict__.update(devir)
@@ -140,6 +142,7 @@ class TakipEkrani(Ekran):
         self.kamera_resmi = tk.Label(k, image=self.bos_kamera, bg=tema.ARKA, bd=0, compound="center",
                                      fg=tema.YAZI, font=(tema.FONT, 14))
         self.kamera_resmi.pack(padx=18)
+        self.acil_kutusu(k)
 
         self.gorev = ctk.CTkFrame(k, fg_color=tema.KART_ACIK, corner_radius=12, height=50)
         self.gorev.pack(fill="x", padx=18, pady=14)
@@ -156,6 +159,52 @@ class TakipEkrani(Ekran):
         self.grafik = tk.Canvas(g, bg=tema.KART, highlightthickness=0, height=110)
         self.grafik.pack(fill="both", expand=True, padx=18, pady=(4, 12))
         return o
+
+    def acil_kutusu(self, ust):
+        """Kameranin ustune acilan kirmizi acil durum kutusu. Baslangicta gizli."""
+        self.acil = ctk.CTkFrame(ust, fg_color=tema.KIRMIZI, corner_radius=18, width=460, height=330)
+        self.acil.pack_propagate(False)
+        self.acil_baslik = etiket(self.acil, "", 24, tema.BEYAZ, kalin=True)
+        self.acil_baslik.pack(pady=(26, 0))
+        self.acil_metin = etiket(self.acil, "", 15, tema.BEYAZ)
+        self.acil_metin.pack(pady=(4, 0))
+        self.acil_buyuk = etiket(self.acil, "", 60, tema.BEYAZ, kalin=True)
+        self.acil_buyuk.pack(pady=(2, 0))
+        self.acil_not = etiket(self.acil, "", 13, tema.BEYAZ, justify="center", wraplength=400)
+        self.acil_not.pack()
+        ctk.CTkButton(self.acil, text="İYİYİM", command=self.iyiyim, height=50, width=220,
+                      corner_radius=25, font=yazi(18, True), fg_color=tema.BEYAZ,
+                      hover_color="#f3d6d2", text_color=tema.KIRMIZI).pack(side="bottom", pady=22)
+        self.buyuk_yazi, self.orta_yazi = yazi(60, True), yazi(30, True)
+
+    def acil_goster(self, s):
+        if s["acil"] == "YOK":
+            self.acil.place_forget()
+            return
+        self.acil.place(relx=0.5, rely=0.47, anchor="center")
+        kisi = self.surucu.get("acil_ad")
+        if s["acil"] == "GERI SAYIM":
+            kalan = max(0, math.ceil(s["acil_kalan"]))
+            self.yaz(self.acil_baslik, text="ACİL DURUM")
+            self.yaz(self.acil_metin, text="Sürücü uyandırılamıyor")
+            self.yaz(self.acil_buyuk, text=str(kalan), font=self.buyuk_yazi)
+            self.yaz(self.acil_not, text=(f"{kalan} saniye içinde {kisi} bilgilendirilecek." if kisi else
+                                          "Acil durum kişisi kayıtlı değil.") + "\nİyiysen düğmeye ya da boşluk tuşuna bas.")
+        else:
+            self.yaz(self.acil_baslik, text="ACİL DURUM KİŞİSİ BİLGİLENDİRİLDİ" if kisi
+                     else "SÜRÜCÜ YANIT VERMİYOR")
+            self.yaz(self.acil_metin, text=kisi or "Acil durum kişisi kayıtlı değil")
+            self.yaz(self.acil_buyuk, text=self.surucu.get("acil_tel") or "112", font=self.orta_yazi)
+            self.yaz(self.acil_not, text="Güvenli bir yerde durun. Gerekirse 112'yi arayın.\n"
+                                         "(Simülasyon: program gerçek arama yapmaz.)")
+
+    def iyiyim(self):
+        if self.calisiyor:
+            self.motor.iyiyim(self.zaman())
+
+    def zaman(self):
+        """Kamerada gercek saat, videoda kare sayisindan hesaplanan sure."""
+        return self.kare_no / self.video_fps if self.uyg.kaynak != 0 else time.time()
 
     def sag_sutun(self):
         s = ctk.CTkFrame(self, fg_color="transparent", width=330)
@@ -215,9 +264,8 @@ class TakipEkrani(Ekran):
             self.bitir()
             return
         self.kare_no += 1
-        dosya = self.uyg.kaynak != 0
-        simdi = self.kare_no / self.video_fps if dosya else time.time()
-        if not dosya:
+        simdi = self.zaman()
+        if self.uyg.kaynak == 0:
             kare = cv2.flip(kare, 1)                 # ayna goruntusu
 
         sonuc = self.motor.isle(kare, simdi)
@@ -244,6 +292,7 @@ class TakipEkrani(Ekran):
             etiket_.configure(**ayar)
 
     def ust_bilgileri_yaz(self, s):
+        self.acil_goster(s)
         renk = tema.KIRMIZI if s["tehlike"] else tema.VURGU if s["durum"] == "UYANIK" else tema.SARI
         self.yaz(self.durum, text=s["durum_yazisi"], text_color=renk)
         hap = {"UYANIK": "UYANIK", "UYUYOR": "UYUYOR", "BAS DUSTU": "BAŞ DÜŞTÜ", "ESNIYOR": "ESNİYOR",
@@ -386,13 +435,13 @@ class TakipEkrani(Ekran):
         if not self.calisiyor:
             return None
         self.calisiyor = False
-        dosya = self.uyg.kaynak != 0
-        simdi = self.kare_no / self.video_fps if dosya else time.time()
-        ozet = self.motor.bitir(simdi)
+        ozet = self.motor.bitir(self.zaman())
         self.kamera.release()
         ozet.update(uyku_saati=self.risk["uyku_saati"], risk=self.risk["puan"])
         self.uyg.db.yolculuk_kaydet(self.surucu["id"], ozet)
         tepki = "" if ozet["ort_tepki"] is None else f"  ·  ortalama tepki {ozet['ort_tepki']:.1f} sn"
+        if ozet["acil"]:
+            tepki += f"  ·  {ozet['acil']} acil durum bildirimi"
         return (f"{self.surucu['ad']} için yolculuk kaydedildi: {sure_yazisi(ozet['sure_sn'])}  ·  "
                 f"{ozet['uyku']} uyku uyarısı  ·  en yüksek yorgunluk %{ozet['en_yuksek']}{tepki}")
 
@@ -403,6 +452,7 @@ class TakipEkrani(Ekran):
     def kapat(self):
         for tus in "kit":
             self.uyg.unbind(f"<KeyPress-{tus}>")
+        self.uyg.unbind("<space>")
         if self.devredildi:                          # kamera yeni ekranda calismaya devam ediyor
             return
         self.yolculugu_kaydet()

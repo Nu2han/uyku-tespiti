@@ -16,6 +16,7 @@ import numpy as np
 
 import tema
 import uyku_tespiti_pro as pro
+from acil_durum import AcilDurum
 from alarm import Alarm, kisa_bip
 from uyanma_testi import YAVAS_TEPKI, UyanmaTesti
 
@@ -42,7 +43,7 @@ class Motor:
             max_num_faces=1, refine_landmarks=True,
             min_detection_confidence=0.5, min_tracking_confidence=0.5)
         self.takip, self.yorgunluk = pro.UykuTakip(), pro.Yorgunluk()
-        self.test, self.alarm = UyanmaTesti(), Alarm()
+        self.test, self.alarm, self.acil = UyanmaTesti(), Alarm(), AcilDurum()
         self.iyilestirme = self.test_acik = True
         self.gecmis, self.olaylar = [], []  # rapor icin (saniye, olay)
         self.son_olaylar = []               # ekran icin (saat, yazi)
@@ -116,7 +117,16 @@ class Motor:
             kisa_bip()
         self.onceki_durum, self.onceki_seviye = durum, seviye
 
-        # 6. Kameranin ustune goz ve agiz cizgileri
+        # 6. Acil durum: alarm en ustte kalip surucu uyanmiyorsa
+        acil_olay = self.acil.guncelle(alarm_seviye, simdi)
+        if acil_olay == "GERI SAYIM":
+            self.olay_yaz(simdi, "ACIL GERI SAYIM", "Acil durum: sürücü yanıt vermiyor")
+        elif acil_olay == "BILDIRILDI":
+            self.olay_yaz(simdi, "ACIL BILDIRIM", "Acil durum kişisine bildirildi")
+        elif acil_olay == "UYANDI":
+            self.olay_yaz(simdi, "ACIL IPTAL", "Acil durum iptal: sürücü uyandı")
+
+        # 7. Kameranin ustune goz ve agiz cizgileri
         tehlike = durum in ("UYUYOR", "BAS DUSTU")
         renk = bgr(tema.KIRMIZI if tehlike else tema.VURGU if durum == "UYANIK" else tema.SARI)
         for grup in gruplar:
@@ -127,7 +137,15 @@ class Motor:
         return {"kare": kare, "durum": durum, "durum_yazisi": DURUM_YAZISI.get(durum, durum.title()),
                 "tehlike": tehlike, "ear": ear, "goz_resmi": goz_resmi, "karanlik": karanlik,
                 "alarm_seviye": alarm_seviye, "gorev": self.test.mesaj(),
-                "kalibrasyonda": kalibrasyonda, "seviye": seviye}
+                "kalibrasyonda": kalibrasyonda, "seviye": seviye,
+                "acil": self.acil.asama, "acil_kalan": (self.acil.kalan(simdi)
+                                                         if self.acil.asama == "GERI SAYIM" else None)}
+
+    def iyiyim(self, simdi):
+        """Surucu acil durum ekranindaki "Iyiyim" dugmesine basti."""
+        onceki = self.acil.iyiyim()
+        if onceki != "YOK":
+            self.olay_yaz(simdi, "ACIL IPTAL", "Sürücü \"İyiyim\" dedi")
 
     def bitir(self, simdi):
         """Alarmi susturur, raporu kaydeder ve yolculuk ozetini dondurur."""
@@ -139,5 +157,5 @@ class Motor:
         tepkiler = self.test.tepkiler
         return {"sure_sn": sure, "en_yuksek": round(self.en_yuksek),
                 "uyku": self.takip.sayac["UYKU"], "bas_dusmesi": self.takip.sayac["BAS DUSMESI"],
-                "esneme": self.takip.sayac["ESNEME"],
+                "esneme": self.takip.sayac["ESNEME"], "acil": self.acil.sayi,
                 "ort_tepki": sum(tepkiler) / len(tepkiler) if tepkiler else None}

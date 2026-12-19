@@ -118,15 +118,24 @@ class SurucuFormu(Ekran):
         # Sol: bilgiler
         sol = kart(govde)
         sol.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
-        self.ad = self.alan(sol, "Ad soyad", self.surucu.get("ad", ""), "Örn. Ahmet Kaya")
-        self.yas = self.alan(sol, "Yaş", str(self.surucu.get("yas", "")), "Örn. 34")
-        self.plaka = self.alan(sol, "Araç plakası", self.surucu.get("plaka", ""), "Örn. 34 ABC 123")
+        s = self.surucu
+        self.ad = self.alan(sol, "Ad soyad", s.get("ad", ""), "Örn. Ahmet Kaya", ilk=True)
+        self.yas, self.plaka = self.yan_yana(sol, ("Yaş", str(s.get("yas", "")), "Örn. 34"),
+                                             ("Araç plakası", s.get("plaka", ""), "Örn. 34 ABC 123"))
         etiket(sol, "Ehliyet sınıfı", 13, tema.SOLUK).pack(anchor="w", padx=24, pady=(14, 4))
         self.ehliyet = ctk.CTkSegmentedButton(sol, values=EHLIYETLER, font=yazi(13), height=36,
                                               selected_color=tema.SECILI, selected_hover_color=tema.SECILI,
                                               unselected_color=tema.KART_ACIK, text_color=tema.YAZI)
         self.ehliyet.set(self.surucu.get("ehliyet", "B"))
         self.ehliyet.pack(anchor="w", padx=24)
+
+        ctk.CTkFrame(sol, height=1, fg_color=tema.CIZGI).pack(fill="x", padx=24, pady=(22, 0))
+        etiket(sol, "Acil durum kişisi", 15, kalin=True).pack(anchor="w", padx=24, pady=(14, 0))
+        etiket(sol, "Uyanamazsanız haber verilecek kişi (örn. eşiniz, anneniz, bir arkadaşınız)",
+               12, tema.SOLUK).pack(anchor="w", padx=24)
+        self.acil_ad, self.acil_tel = self.yan_yana(
+            sol, ("Adı", s.get("acil_ad") or "", "Örn. Ayşe Kaya"),
+            ("Telefonu", s.get("acil_tel") or "", "Örn. 0532 123 45 67"))
 
         # Sag: fotograf
         sag = kart(govde)
@@ -149,14 +158,27 @@ class SurucuFormu(Ekran):
         buton(alt, "Kaydet", self.kaydet, width=180).pack(side="right")
         buton(alt, "Vazgeç", lambda: self.uyg.goster("surucu"), ana=False, width=140).pack(side="right", padx=10)
 
-    def alan(self, ust, baslik, deger, ornek):
-        etiket(ust, baslik, 13, tema.SOLUK).pack(anchor="w", padx=24, pady=(18 if baslik == "Ad soyad" else 14, 4))
+    def alan(self, ust, baslik, deger, ornek, ilk=False, bosluk=24):
+        """Basligi ve yazi kutusu olan bir alan. Yazi kutusunu dondurur."""
+        etiket(ust, baslik, 13, tema.SOLUK).pack(anchor="w", padx=bosluk, pady=(18 if ilk else 12, 4))
         giris = ctk.CTkEntry(ust, height=40, corner_radius=10, font=yazi(14), fg_color=tema.KART_ACIK,
                              border_color=tema.CIZGI, placeholder_text=ornek)
         if deger:
             giris.insert(0, deger)
-        giris.pack(fill="x", padx=24)
+        giris.pack(fill="x", padx=bosluk)
         return giris
+
+    def yan_yana(self, ust, sol_alan, sag_alan):
+        """Iki alani ayni satira koyar. Iki yazi kutusunu dondurur."""
+        satir = ctk.CTkFrame(ust, fg_color="transparent")
+        satir.pack(fill="x", padx=24)
+        satir.grid_columnconfigure((0, 1), weight=1, uniform="alan")
+        kutular = []
+        for sutun, (baslik, deger, ornek) in enumerate((sol_alan, sag_alan)):
+            yer = ctk.CTkFrame(satir, fg_color="transparent")
+            yer.grid(row=0, column=sutun, sticky="ew", padx=(0, 8) if sutun == 0 else (8, 0))
+            kutular.append(self.alan(yer, baslik, deger, ornek, bosluk=0))
+        return kutular
 
     # ----- Fotograf -----
     def onizlemeyi_goster(self, resim=None):
@@ -232,9 +254,21 @@ class SurucuFormu(Ekran):
             messagebox.showwarning("Eksik bilgi", "Yaşı 17-99 arasında bir sayı olarak yazın.")
             return
 
+        acil_ad = " ".join(self.acil_ad.get().split())
+        acil_tel = " ".join(self.acil_tel.get().split())
+        rakamlar = [c for c in acil_tel if c.isdigit()]
+        if acil_tel and (len(rakamlar) < 10 or any(c not in "0123456789 +()-" for c in acil_tel)):
+            messagebox.showwarning("Telefon", "Telefon numarasını en az 10 rakamla yazın. Örn. 0532 123 45 67")
+            return
+        if bool(acil_ad) != bool(acil_tel):
+            messagebox.showwarning("Acil durum kişisi", "Acil durum kişisinin hem adını hem telefonunu yazın "
+                                                        "ya da ikisini de boş bırakın.")
+            return
+
         foto = None if self.foto_sil else self.surucu.get("foto")
         bilgi = {"id": self.surucu.get("id"), "ad": ad, "yas": int(yas), "foto": foto,
-                 "plaka": self.plaka.get().strip().upper(), "ehliyet": self.ehliyet.get()}
+                 "plaka": self.plaka.get().strip().upper(), "ehliyet": self.ehliyet.get(),
+                 "acil_ad": acil_ad, "acil_tel": acil_tel}
         id = self.uyg.db.surucu_kaydet(bilgi)
 
         if self.foto_sil and self.surucu.get("foto"):
