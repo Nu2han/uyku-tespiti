@@ -1,9 +1,3 @@
-# ============================================================
-# VERITABANI (SQLite)
-# Suruculer ve yolculuklar bu klasordeki surucular.db dosyasinda tutulur.
-# Saglik bilgisi icerdigi icin bu dosya GitHub'a yuklenmez (.gitignore).
-# ============================================================
-
 import os
 import sqlite3
 import time
@@ -16,7 +10,7 @@ FOTO_KLASORU = os.path.join(KLASOR, "profiller")
 class Veritabani:
     def __init__(self, dosya=DOSYA):
         self.db = sqlite3.connect(dosya)
-        self.db.row_factory = sqlite3.Row      # satirlara isimle erisilir: satir["ad"]
+        self.db.row_factory = sqlite3.Row
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS surucu (
                 id INTEGER PRIMARY KEY,
@@ -44,14 +38,12 @@ class Veritabani:
             );
         """)
 
-        # Eski surumde olusturulan dosyada acil durum sutunlari yoksa eklenir
         sutunlar = [s["name"] for s in self.db.execute("PRAGMA table_info(surucu)")]
         for sutun in ("acil_ad", "acil_tel"):
             if sutun not in sutunlar:
                 self.db.execute(f"ALTER TABLE surucu ADD COLUMN {sutun} TEXT DEFAULT ''")
         self.db.commit()
 
-    # ---------- Suruculer ----------
     def suruculer(self):
         return [dict(s) for s in self.db.execute("SELECT * FROM surucu ORDER BY ad")]
 
@@ -60,7 +52,6 @@ class Veritabani:
         return dict(satir) if satir else None
 
     def surucu_kaydet(self, bilgi):
-        """bilgi'de id varsa gunceller, yoksa yeni surucu ekler. id'yi dondurur."""
         alanlar = (bilgi["ad"], bilgi["yas"], bilgi["plaka"], bilgi["ehliyet"], bilgi.get("foto"),
                    bilgi.get("acil_ad", ""), bilgi.get("acil_tel", ""))
         if bilgi.get("id"):
@@ -91,7 +82,6 @@ class Veritabani:
         self.db.execute("UPDATE surucu SET rahatsizlik = ? WHERE id = ?", (";".join(liste), id))
         self.db.commit()
 
-    # ---------- Yolculuklar ----------
     def yolculuk_kaydet(self, surucu_id, ozet):
         self.db.execute("""INSERT INTO yolculuk (surucu_id, tarih, sure_sn, uyku_saati, risk,
                            en_yuksek, uyku, bas_dusmesi, esneme, ort_tepki)

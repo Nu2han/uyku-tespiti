@@ -1,8 +1,3 @@
-# ============================================================
-# 3. EKRAN: YOLA CIKMADAN ONCE
-# Cevaplar degistikce risk puani canli hesaplanir.
-# ============================================================
-
 import time
 
 import customtkinter as ctk
@@ -10,7 +5,6 @@ import customtkinter as ctk
 from risk import HISLER, SURELER, risk_hesapla
 import tema
 from tema import Ekran, buton, etiket, kart, ust_bar, yazi
-
 
 
 def seviye_rengi(seviye):
@@ -31,7 +25,6 @@ class YolculukEkrani(Ekran):
         govde.grid_columnconfigure(1, weight=2)
         govde.grid_rowconfigure(0, weight=1)
 
-        # Sol: sorular
         sol = kart(govde)
         sol.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
 
@@ -57,7 +50,6 @@ class YolculukEkrani(Ekran):
         etiket(sol, f"Şu an saat {time.strftime('%H:%M')}  ·  {gece}", 13, tema.SOLUK).pack(
             anchor="w", padx=28, pady=(26, 0))
 
-        # Sag: risk karti
         sag = kart(govde)
         sag.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
         etiket(sag, "Yol öncesi risk", 16, tema.SOLUK).pack(anchor="w", padx=28, pady=(24, 0))

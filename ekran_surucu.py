@@ -1,7 +1,3 @@
-# ============================================================
-# 1. EKRAN: SURUCU SECIMI  (+ surucu ekleme / duzenleme formu)
-# ============================================================
-
 import os
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -98,13 +94,12 @@ class SurucuEkrani(Ekran):
 
 
 class SurucuFormu(Ekran):
-    """Yeni surucu ekler ya da var olani duzenler. Fotograf kameradan cekilebilir."""
 
     def __init__(self, uygulama, surucu=None):
         super().__init__(uygulama)
         self.surucu = surucu or {}
         self.kamera = None
-        self.yeni_foto = None          # cekilen ya da secilen fotograf (PIL)
+        self.yeni_foto = None
         self.foto_sil = False
         ust_bar(self, 0).pack(fill="x", pady=(0, 18))
         etiket(self, "Sürücüyü düzenle" if surucu else "Yeni sürücü", 26, kalin=True).pack(anchor="w")
@@ -115,7 +110,6 @@ class SurucuFormu(Ekran):
         govde.grid_columnconfigure(0, weight=3)
         govde.grid_columnconfigure(1, weight=2)
 
-        # Sol: bilgiler
         sol = kart(govde)
         sol.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
         s = self.surucu
@@ -137,7 +131,6 @@ class SurucuFormu(Ekran):
             sol, ("Adı", s.get("acil_ad") or "", "Örn. Ayşe Kaya"),
             ("Telefonu", s.get("acil_tel") or "", "Örn. 0532 123 45 67"))
 
-        # Sag: fotograf
         sag = kart(govde)
         sag.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
         etiket(sag, "Profil fotoğrafı", 16, kalin=True).pack(anchor="w", padx=24, pady=(20, 10))
@@ -152,14 +145,12 @@ class SurucuFormu(Ekran):
         buton(sag, "Fotoğrafı kaldır", self.fotografi_kaldir, ana=False, width=140,
               height=34).pack()
 
-        # Alt butonlar
         alt = ctk.CTkFrame(self, fg_color="transparent")
         alt.pack(fill="x", pady=(16, 0))
         buton(alt, "Kaydet", self.kaydet, width=180).pack(side="right")
         buton(alt, "Vazgeç", lambda: self.uyg.goster("surucu"), ana=False, width=140).pack(side="right", padx=10)
 
     def alan(self, ust, baslik, deger, ornek, ilk=False, bosluk=24):
-        """Basligi ve yazi kutusu olan bir alan. Yazi kutusunu dondurur."""
         etiket(ust, baslik, 13, tema.SOLUK).pack(anchor="w", padx=bosluk, pady=(18 if ilk else 12, 4))
         giris = ctk.CTkEntry(ust, height=40, corner_radius=10, font=yazi(14), fg_color=tema.KART_ACIK,
                              border_color=tema.CIZGI, placeholder_text=ornek)
@@ -169,7 +160,6 @@ class SurucuFormu(Ekran):
         return giris
 
     def yan_yana(self, ust, sol_alan, sag_alan):
-        """Iki alani ayni satira koyar. Iki yazi kutusunu dondurur."""
         satir = ctk.CTkFrame(ust, fg_color="transparent")
         satir.pack(fill="x", padx=24)
         satir.grid_columnconfigure((0, 1), weight=1, uniform="alan")
@@ -180,9 +170,7 @@ class SurucuFormu(Ekran):
             kutular.append(self.alan(yer, baslik, deger, ornek, bosluk=0))
         return kutular
 
-    # ----- Fotograf -----
     def onizlemeyi_goster(self, resim=None):
-        """resim yoksa kayitli fotografi ya da bos daireyi gosterir."""
         if resim is None:
             if self.yeni_foto is not None:
                 resim = self.yeni_foto
@@ -192,7 +180,7 @@ class SurucuFormu(Ekran):
         if resim is None:
             resim = Image.new("RGB", (240, 240), tema.KART_ACIK)
         resim = ImageOps.fit(resim.convert("RGB"), (240, 240))
-        self.gorsel = ImageTk.PhotoImage(resim)     # referans tutulmazsa resim kaybolur
+        self.gorsel = ImageTk.PhotoImage(resim)
         self.onizleme.configure(image=self.gorsel)
 
     def kamera_tikla(self):
@@ -243,7 +231,6 @@ class SurucuFormu(Ekran):
         self.yeni_foto, self.foto_sil = None, True
         self.onizlemeyi_goster()
 
-    # ----- Kaydet -----
     def kaydet(self):
         ad = " ".join(self.ad.get().split())
         yas = self.yas.get().strip()

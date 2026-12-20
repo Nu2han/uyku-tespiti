@@ -1,7 +1,3 @@
-# ============================================================
-# TEMA: renkler, yazi tipleri ve butun ekranlarda kullanilan parcalar
-# ============================================================
-
 import os
 import time
 from tkinter import messagebox
@@ -11,8 +7,6 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from veritabani import FOTO_KLASORU
 
-# Renkler: gunduz ve gece modu. Uygulama acilirken saate gore secilir,
-# ustteki dugmeyle degistirilir.
 TEMALAR = {
     "gunduz": {"ARKA": "#e6f2eb", "KART": "#ffffff", "KART_ACIK": "#eef6f1", "CIZGI": "#d3e5da",
                "YAZI": "#1c3a2f", "SOLUK": "#6c887d", "VURGU": "#2f8f6b", "VURGU_HOVER": "#26795a",
@@ -23,16 +17,14 @@ TEMALAR = {
                "SECILI": "#1f4d40", "SARI": "#e3a72b", "KIRMIZI": "#e5533f",
                "UYARI_ARKA": "#3a3216", "UYARI_YAZI": "#f2c14e"},
 }
-BEYAZ = "#ffffff"                  # renkli dugmelerin uzerindeki yazi
+BEYAZ = "#ffffff"
 TEMA = None
 ARKA = KART = KART_ACIK = CIZGI = YAZI = SOLUK = VURGU = VURGU_HOVER = SECILI = None
-SARI = KIRMIZI = UYARI_ARKA = UYARI_YAZI = None       # tema_sec() doldurur
+SARI = KIRMIZI = UYARI_ARKA = UYARI_YAZI = None
 GECE_BASLANGIC, GECE_BITIS = 19, 7
 
 
 def tema_sec(ad):
-    """Secilen temanin renklerini bu dosyadaki degiskenlere yazar (ARKA, KART, ...).
-    Diger dosyalar renkleri tema.KART seklinde okudugu icin hepsi degisir."""
     global TEMA
     TEMA = ad
     globals().update(TEMALAR[ad])
@@ -42,7 +34,7 @@ def tema_sec(ad):
 saat = time.localtime().tm_hour
 tema_sec("gece" if saat >= GECE_BASLANGIC or saat < GECE_BITIS else "gunduz")
 
-FONT = "Segoe UI"           # Windows'un yazi tipi
+FONT = "Segoe UI"
 
 
 def yazi(boyut, kalin=False):
@@ -50,7 +42,6 @@ def yazi(boyut, kalin=False):
 
 
 def kart(ust, **ayar):
-    """Yuvarlak koseli koyu kutu. Butun ekranlar bu kutulardan olusur."""
     return ctk.CTkFrame(ust, fg_color=KART, corner_radius=16, **ayar)
 
 
@@ -59,7 +50,6 @@ def etiket(ust, metin, boyut=13, renk=None, kalin=False, **ayar):
 
 
 def buton(ust, metin, komut, ana=True, **ayar):
-    """ana=True: yesil dolu buton, ana=False: koyu ikinci buton."""
     renkler = ({"fg_color": VURGU, "hover_color": VURGU_HOVER, "text_color": BEYAZ} if ana else
                {"fg_color": KART_ACIK, "hover_color": CIZGI, "text_color": YAZI})
     ayar = {"height": 42, "corner_radius": 12, "font": yazi(14, True), **renkler, **ayar}
@@ -72,8 +62,7 @@ def bas_harfler(ad):
 
 
 def avatar(ust, surucu, boyut=72):
-    """Surucunun yuvarlak fotografi. Fotograf yoksa bas harfleri gosterilir."""
-    b = boyut * 2                                  # keskin gorunsun diye 2 kat buyuk cizilir
+    b = boyut * 2
     yol = os.path.join(FOTO_KLASORU, surucu["foto"]) if surucu.get("foto") else ""
     if os.path.exists(yol):
         with Image.open(yol) as dosya:
@@ -91,7 +80,6 @@ def avatar(ust, surucu, boyut=72):
 
 
 def kalin_yazi_tipi(boyut):
-    """Bas harfler icin. Windows'ta Segoe UI, yoksa bulunan ilk yazi tipi."""
     for ad in ("segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"):
         try:
             return ImageFont.truetype(ad, boyut)
@@ -101,17 +89,15 @@ def kalin_yazi_tipi(boyut):
 
 
 ADIMLAR = ["Sürücü", "Sağlık", "Yol öncesi", "Takip"]
-HEDEFLER = ["surucu", "saglik", "yolculuk", None]   # Takip sadece "Takibi baslat" ile acilir
+HEDEFLER = ["surucu", "saglik", "yolculuk", None]
 
 
 def ust_bar(ekran, adim):
-    """En ustteki serit: uygulama adi ve adimlar. Adimlara tiklanarak gecilir.
-    Saglik ve Yol oncesi, bir surucu secilmeden acilmaz."""
     bar = ctk.CTkFrame(ekran, fg_color="transparent")
     etiket(bar, "Sürücü Uyku Takip Sistemi", 18, kalin=True).pack(side="left")
     uyg = ekran.uyg
     mod_dugmesi(bar, uyg).pack(side="right", padx=(12, 0))
-    for i in range(len(ADIMLAR) - 1, -1, -1):          # sagdan sola dizilir
+    for i in range(len(ADIMLAR) - 1, -1, -1):
         aktif = i == adim
         acik = HEDEFLER[i] is not None and (i == 0 or uyg.surucu is not None) and not aktif
         ctk.CTkButton(bar, text=f"{i + 1}  {ADIMLAR[i]}", font=yazi(12, aktif), width=110, height=30,
@@ -124,7 +110,6 @@ def ust_bar(ekran, adim):
 
 
 def mod_dugmesi(ust, uyg):
-    """Gunduz / gece modu arasinda gecis yapan dugme."""
     metin = "☾  Gece modu" if TEMA == "gunduz" else "☀  Gündüz modu"
     return ctk.CTkButton(ust, text=metin, width=130, height=30, corner_radius=14, font=yazi(12, True),
                          fg_color=KART_ACIK, hover_color=CIZGI, text_color=YAZI,
@@ -132,7 +117,6 @@ def mod_dugmesi(ust, uyg):
 
 
 def adima_git(uyg, i, acik, aktif):
-    """Acik adima gecer; kapali adimda ne yapilmasi gerektigini soyler."""
     if aktif:
         return
     if acik:
@@ -144,7 +128,6 @@ def adima_git(uyg, i, acik, aktif):
 
 
 class Ekran(ctk.CTkFrame):
-    """Butun ekranlarin ortak hali. Ekrandan cikarken kapat() cagrilir."""
 
     def __init__(self, uygulama):
         super().__init__(uygulama, fg_color="transparent")

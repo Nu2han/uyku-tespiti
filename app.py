@@ -1,16 +1,3 @@
-# ============================================================
-# SURUCU UYKU TAKIP SISTEMI  -  modern arayuz
-#
-# Calistirma:
-#   python app.py              -> kamera
-#   python app.py video.mp4    -> video dosyasi
-#
-# Ekranlar:  1 Surucu secimi -> 2 Saglik -> 3 Yol oncesi -> 4 Canli takip
-#
-# Tespit hesaplari uyku_tespiti_pro.py'dedir. Bu dosya sadece
-# pencereyi acar ve ekranlar arasinda gecis yapar.
-# ============================================================
-
 import sys
 
 import customtkinter as ctk
@@ -33,17 +20,17 @@ class Uygulama(ctk.CTk):
         self.title("Sürücü Uyku Takip Sistemi")
         self.geometry("1320x800")
         self.minsize(1200, 740)
-        self.kaynak = kaynak            # 0 = kamera, yoksa video dosyasinin yolu
+        self.kaynak = kaynak           
         self.db = Veritabani()
-        self.surucu = None              # secilen surucu
-        self.yolculuk = None            # yol oncesi risk bilgileri
+        self.surucu = None             
+        self.yolculuk = None            
         self.ekran = None
-        self.son = None                 # acik ekranin adi ve ayarlari
+        self.son = None                 
         self.protocol("WM_DELETE_WINDOW", self.kapat)
         self.goster("surucu")
 
     def goster(self, ad, **ayar):
-        """Eski ekrani kapatip yenisini acar."""
+
         if self.ekran is not None:
             self.ekran.kapat()
             self.ekran.destroy()
@@ -52,8 +39,7 @@ class Uygulama(ctk.CTk):
         self.ekran.pack(fill="both", expand=True, padx=26, pady=20)
 
     def tema_degistir(self):
-        """Gunduz / gece modunu degistirir, acik ekrani yeni renklerle yeniden kurar.
-        Takip suruyorsa kamera ve olcumler kesilmeden yeni ekrana devredilir."""
+
         tema.tema_sec("gece" if tema.TEMA == "gunduz" else "gunduz")
         self.configure(fg_color=tema.ARKA)
         ad, ayar = self.son
@@ -63,7 +49,7 @@ class Uygulama(ctk.CTk):
 
     def kapat(self):
         if self.ekran is not None:
-            self.ekran.kapat()          # takip suruyorsa yolculuk kaydedilir
+            self.ekran.kapat()          
         self.destroy()
 
 

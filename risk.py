@@ -1,14 +1,4 @@
-# ============================================================
-# YOL ONCESI RISK PUANI
-# Uyku, yolculuk suresi, sürücünün hissi, saat ve rahatsizliklara bakip
-# 0-100 arasi puan verir. Puan, kamera takibinin ne kadar hassas
-# calisacagini belirler.
-#
-# Not: Puan agirliklari bu proje icin belirlenmis basit kurallardir,
-# tibbi bir degerlendirme degildir.
-# ============================================================
-
-RAHATSIZLIKLAR = {                 # rahatsizlik: eklenen puan
+RAHATSIZLIKLAR = {
     "Uyku apnesi": 20,
     "Uyku yapan ilaç kullanıyor": 20,
     "Uykusuzluk (insomnia)": 10,
@@ -20,7 +10,6 @@ SURELER = {"1 saatten kısa": 0, "1-3 saat": 5, "3 saatten uzun": 15}
 
 HISLER = ["Çok yorgun", "Yorgun", "Normal", "İyi", "Çok dinç"]
 
-# Risk seviyesine gore takip ayarlari
 AYARLAR = {
     "DÜŞÜK":  {"uyku_suresi": 1.5, "mola_dk": 120},
     "ORTA":   {"uyku_suresi": 1.2, "mola_dk": 60},
@@ -29,8 +18,7 @@ AYARLAR = {
 
 
 def risk_hesapla(uyku_saati, sure, his, rahatsizliklar, saat):
-    """Puan, seviye, nedenler ve takip ayarlarini dondurur."""
-    nedenler = []                  # (puan, aciklama)
+    nedenler = []
 
     if uyku_saati < 4:
         nedenler.append((40, f"{uyku_saati:g} saat uyku (çok az)"))
@@ -42,7 +30,7 @@ def risk_hesapla(uyku_saati, sure, his, rahatsizliklar, saat):
     if SURELER[sure]:
         nedenler.append((SURELER[sure], f"Yolculuk {sure.lower()}"))
 
-    his_puani = (4 - HISLER.index(his)) * 5          # cok yorgun 20, cok dinc 0
+    his_puani = (4 - HISLER.index(his)) * 5
     if his_puani:
         nedenler.append((his_puani, f"Kendini {his.lower()} hissediyor"))
 

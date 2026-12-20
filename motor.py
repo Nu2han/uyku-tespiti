@@ -1,13 +1,3 @@
-# ============================================================
-# TESPIT MOTORU
-# Arayuzun kamera karelerini verdigi kisim. Hesaplarin hepsi
-# uyku_tespiti_pro.py'deki fonksiyonlarla yapilir; burada sadece
-# her kare icin sirayla cagrilirlar.
-#
-# kare -> iyilestirme -> yuz noktalari -> olcum -> karar
-#      -> uyanma testi -> yorgunluk puani -> alarm
-# ============================================================
-
 import time
 
 import cv2
@@ -32,21 +22,20 @@ OLAY_YAZISI = {"ESNEME": "Esneme algılandı", "UYKU": "Uyku uyarısı",
 
 
 def bgr(renk):
-    """'#2f8f6b' gibi bir rengi OpenCV'nin (mavi, yesil, kirmizi) sirasina cevirir."""
     return tuple(int(renk[i:i + 2], 16) for i in (5, 3, 1))
 
 
 class Motor:
     def __init__(self, uyku_suresi):
-        pro.UYKU_SURESI = uyku_suresi       # yol oncesi riske gore alarm suresi
+        pro.UYKU_SURESI = uyku_suresi
         self.yuz_bulucu = mp.solutions.face_mesh.FaceMesh(
             max_num_faces=1, refine_landmarks=True,
             min_detection_confidence=0.5, min_tracking_confidence=0.5)
         self.takip, self.yorgunluk = pro.UykuTakip(), pro.Yorgunluk()
         self.test, self.alarm, self.acil = UyanmaTesti(), Alarm(), AcilDurum()
         self.iyilestirme = self.test_acik = True
-        self.gecmis, self.olaylar = [], []  # rapor icin (saniye, olay)
-        self.son_olaylar = []               # ekran icin (saat, yazi)
+        self.gecmis, self.olaylar = [], []
+        self.son_olaylar = []
         self.ilk = None
         self.en_yuksek = 0.0
         self.onceki_durum = self.onceki_seviye = None
@@ -57,7 +46,6 @@ class Motor:
         del self.son_olaylar[6:]
 
     def isle(self, kare, simdi):
-        """Bir kareyi isler. Ekranda gosterilecek her seyi sozluk olarak dondurur."""
         if self.ilk is None:
             self.ilk = simdi
         oran = pro.YUKSEKLIK / kare.shape[0]
@@ -67,7 +55,6 @@ class Motor:
             kare, karanlik = pro.goruntuyu_iyilestir(kare)
         yuk, gen = kare.shape[:2]
 
-        # 1. Yuz noktalari ve olcumler
         sonuc = self.yuz_bulucu.process(cv2.cvtColor(kare, cv2.COLOR_BGR2RGB))
         ear, agiz, bas, gruplar, goz_resmi = None, 0.0, None, [], None
         if sonuc.multi_face_landmarks:
@@ -81,12 +68,10 @@ class Motor:
             gruplar = [goz1, goz2, agiz_n]
             goz_resmi = pro.goz_paneli(kare, goz1)
 
-        # 2. Karar
         durum = self.takip.guncelle(ear, agiz, bas, simdi)
         yeni = list(self.takip.yeni_olaylar)
         kalibrasyonda = self.takip.esik is None
 
-        # 3. Uyanma testi: gorev bitmeden alarm susmaz
         tepki = self.test.guncelle(durum, yeni, agiz, self.takip.yan_sapma, simdi)
         if not self.test_acik and durum not in ("UYUYOR", "BAS DUSTU"):
             self.test.iptal()
@@ -96,7 +81,6 @@ class Motor:
             if tepki > YAVAS_TEPKI:
                 yeni.append("YAVAS TEPKI")
 
-        # 4. Yorgunluk puani
         goz_kapali = self.takip.kapanma_ani is not None and not kalibrasyonda
         self.yorgunluk.guncelle(goz_kapali, yeni, simdi)
         self.en_yuksek = max(self.en_yuksek, self.yorgunluk.puan)
@@ -105,9 +89,8 @@ class Motor:
             if ad in OLAY_YAZISI:
                 self.olay_yaz(simdi, ad, OLAY_YAZISI[ad])
             else:
-                self.olaylar.append((simdi - self.ilk, ad))     # kirpmalar sadece rapora
+                self.olaylar.append((simdi - self.ilk, ad))
 
-        # 5. Ses
         seviye = self.yorgunluk.seviye()[0]
         alarm_seviye = self.test.alarm_seviyesi(simdi)
         self.alarm.ayarla(alarm_seviye)
@@ -117,7 +100,6 @@ class Motor:
             kisa_bip()
         self.onceki_durum, self.onceki_seviye = durum, seviye
 
-        # 6. Acil durum: alarm en ustte kalip surucu uyanmiyorsa
         acil_olay = self.acil.guncelle(alarm_seviye, simdi)
         if acil_olay == "GERI SAYIM":
             self.olay_yaz(simdi, "ACIL GERI SAYIM", "Acil durum: sürücü yanıt vermiyor")
@@ -126,7 +108,6 @@ class Motor:
         elif acil_olay == "UYANDI":
             self.olay_yaz(simdi, "ACIL IPTAL", "Acil durum iptal: sürücü uyandı")
 
-        # 7. Kameranin ustune goz ve agiz cizgileri
         tehlike = durum in ("UYUYOR", "BAS DUSTU")
         renk = bgr(tema.KIRMIZI if tehlike else tema.VURGU if durum == "UYANIK" else tema.SARI)
         for grup in gruplar:
@@ -142,13 +123,11 @@ class Motor:
                                                          if self.acil.asama == "GERI SAYIM" else None)}
 
     def iyiyim(self, simdi):
-        """Surucu acil durum ekranindaki "Iyiyim" dugmesine basti."""
         onceki = self.acil.iyiyim()
         if onceki != "YOK":
             self.olay_yaz(simdi, "ACIL IPTAL", "Sürücü \"İyiyim\" dedi")
 
     def bitir(self, simdi):
-        """Alarmi susturur, raporu kaydeder ve yolculuk ozetini dondurur."""
         self.alarm.ayarla(None)
         sure = simdi - self.ilk if self.ilk is not None else 0.0
         if self.ilk is not None:

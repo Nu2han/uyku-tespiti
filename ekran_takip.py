@@ -1,9 +1,3 @@
-# ============================================================
-# 4. EKRAN: CANLI TAKIP
-# Kameradan gelen her kare motor.py'ye verilir, sonuclar kartlara yazilir.
-# Tuslar: k = kalibrasyon, i = goruntu iyilestirme, t = uyanma testi
-# ============================================================
-
 import math
 import time
 import tkinter as tk
@@ -23,7 +17,6 @@ KAMERA_GEN, KAMERA_YUK = 560, 420
 
 
 def seviye_yazisi(seviye):
-    """Yorgunluk seviyesinin ekrandaki adi ve rengi."""
     return {"DINC": ("Dinç", tema.VURGU), "YORGUN": ("Yorgun", tema.SARI),
             "COK YORGUN": ("Çok yorgun", tema.KIRMIZI)}[seviye]
 GOREV_YAZISI = {"KIRP": f"{KIRPMA_HEDEFI} kez göz kırp", "AGIZ": "Ağzını aç", "EG": "Başını yana eğ"}
@@ -31,7 +24,6 @@ GOREV_YAZISI = {"KIRP": f"{KIRPMA_HEDEFI} kez göz kırp", "AGIZ": "Ağzını a�
 
 class TakipEkrani(Ekran):
     def __init__(self, uygulama, devir=None):
-        """devir: gunduz/gece modu degisince eski ekrandan devralinan kamera ve motor."""
         super().__init__(uygulama)
         self.surucu, self.risk = self.uyg.surucu, self.uyg.yolculuk
         self.son_yazilar = {}
@@ -50,9 +42,9 @@ class TakipEkrani(Ekran):
         for tus, is_ in (("k", self.kalibrasyon), ("i", self.iyilestirme_degistir),
                          ("t", self.test_degistir)):
             self.uyg.bind(f"<KeyPress-{tus}>", lambda _, f=is_: f())
-        self.uyg.bind("<space>", lambda _: self.iyiyim())       # bosluk tusu = "Iyiyim"
+        self.uyg.bind("<space>", lambda _: self.iyiyim())
 
-        if devir:                                    # yolculuk kesilmeden devam eder
+        if devir:
             self.__dict__.update(devir)
             if not self.motor.iyilestirme:
                 self.iyilestirme.deselect()
@@ -66,7 +58,6 @@ class TakipEkrani(Ekran):
             self.after(10, self.dongu)
             return
 
-        # Kamera ve motor
         self.kamera = cv2.VideoCapture(self.uyg.kaynak)
         if not self.kamera.isOpened():
             self.kamera_resmi.configure(text="Kamera açılamadı.\nKamerayı kullanan başka program var mı?")
@@ -77,7 +68,6 @@ class TakipEkrani(Ekran):
         self.calisiyor = True
         self.after(10, self.dongu)
 
-    # ---------------- Yerlesim ----------------
     def sol_sutun(self):
         s = kart(self, width=250)
         s.grid_propagate(False)
@@ -161,7 +151,6 @@ class TakipEkrani(Ekran):
         return o
 
     def acil_kutusu(self, ust):
-        """Kameranin ustune acilan kirmizi acil durum kutusu. Baslangicta gizli."""
         self.acil = ctk.CTkFrame(ust, fg_color=tema.KIRMIZI, corner_radius=18, width=460, height=330)
         self.acil.pack_propagate(False)
         self.acil_baslik = etiket(self.acil, "", 24, tema.BEYAZ, kalin=True)
@@ -203,7 +192,6 @@ class TakipEkrani(Ekran):
             self.motor.iyiyim(self.zaman())
 
     def zaman(self):
-        """Kamerada gercek saat, videoda kare sayisindan hesaplanan sure."""
         return self.kare_no / self.video_fps if self.uyg.kaynak != 0 else time.time()
 
     def sag_sutun(self):
@@ -255,29 +243,28 @@ class TakipEkrani(Ekran):
         self.goz_resmi.pack(padx=14, pady=(0, 12))
         return s
 
-    # ---------------- Dongu ----------------
     def dongu(self):
         if not self.calisiyor:
             return
         var, kare = self.kamera.read()
-        if not var:                                  # video bitti
+        if not var:
             self.bitir()
             return
         self.kare_no += 1
         simdi = self.zaman()
         if self.uyg.kaynak == 0:
-            kare = cv2.flip(kare, 1)                 # ayna goruntusu
+            kare = cv2.flip(kare, 1)
 
         sonuc = self.motor.isle(kare, simdi)
         self.kamerayi_goster(sonuc["kare"])
         self.ust_bilgileri_yaz(sonuc)
-        if self.kare_no % 3 == 0:                    # kartlari her 3 karede bir guncelle
+        if self.kare_no % 3 == 0:
             self.kartlari_yaz(sonuc, simdi)
         self.after(1, self.dongu)
 
     def kamerayi_goster(self, kare):
         yuk, gen = kare.shape[:2]
-        if gen / yuk > 4 / 3:                        # genis kamerayi 4:3'e kirp
+        if gen / yuk > 4 / 3:
             yeni = int(yuk * 4 / 3)
             kare = kare[:, (gen - yeni) // 2:(gen - yeni) // 2 + yeni]
         kare = cv2.resize(kare, (KAMERA_GEN, KAMERA_YUK))
@@ -285,7 +272,6 @@ class TakipEkrani(Ekran):
         self.kamera_resmi.configure(image=self.kamera_foto)
 
     def yaz(self, etiket_, **ayar):
-        """Etiket sadece degistiyse guncellenir (arayuz yavaslamasin diye)."""
         anahtar = str(id(etiket_))
         if self.son_yazilar.get(anahtar) != ayar:
             self.son_yazilar[anahtar] = ayar
@@ -354,7 +340,6 @@ class TakipEkrani(Ekran):
         olaylar = "\n".join(f"{saat}   {yazi_}" for saat, yazi_ in m.son_olaylar[:5])
         self.yaz(self.olaylar, text=olaylar or "Henüz olay yok")
 
-        # Surus suresi ve mola
         gecen = simdi - m.ilk
         sa, kalan = divmod(int(gecen), 3600)
         self.yaz(self.sure, text=f"{sa:02d}:{kalan // 60:02d}:{kalan % 60:02d}")
@@ -364,7 +349,6 @@ class TakipEkrani(Ekran):
             self.oneri_goster("Mola zamanı. Güvenli bir yerde durup dinlenin.")
             kisa_bip()
 
-        # Surucu degistirme onerisi
         if not self.oneri_gosterildi and (s["seviye"] == "COK YORGUN" or m.takip.sayac["UYKU"] >= 2):
             self.oneri_gosterildi = True
             self.oneri_goster("Yorgunluk yüksek. Sürücü değiştirmeniz önerilir.")
@@ -389,7 +373,7 @@ class TakipEkrani(Ekran):
         if gen < 10 or not degerler:
             return
         ust = 0.45
-        for d in (0.1, 0.2, 0.3, 0.4):                        # arka cizgiler
+        for d in (0.1, 0.2, 0.3, 0.4):
             y = yuk - d / ust * yuk
             c.create_line(0, y, gen, y, fill=tema.CIZGI)
         if esik is not None:
@@ -406,7 +390,6 @@ class TakipEkrani(Ekran):
         if len(parca) >= 4:
             c.create_line(*parca, fill=tema.VURGU, width=2, smooth=True)
 
-    # ---------------- Dugmeler ----------------
     def kalibrasyon(self):
         if self.calisiyor:
             self.motor.takip.kalibrasyon_baslat()
@@ -423,7 +406,6 @@ class TakipEkrani(Ekran):
             self.test.select() if self.motor.test_acik else self.test.deselect()
 
     def devret(self):
-        """Gunduz/gece modu degisirken yeni ekrana kamera ve motoru verir."""
         self.calisiyor = False
         self.devredildi = True
         alanlar = ("motor", "kamera", "kare_no", "video_fps", "mola_ani", "oneri_gosterildi",
@@ -431,7 +413,6 @@ class TakipEkrani(Ekran):
         return {ad: getattr(self, ad) for ad in alanlar if hasattr(self, ad)}
 
     def yolculugu_kaydet(self):
-        """Kamerayi kapatir, yolculugu veritabanina yazar. Ozet metnini dondurur."""
         if not self.calisiyor:
             return None
         self.calisiyor = False
@@ -453,7 +434,7 @@ class TakipEkrani(Ekran):
         for tus in "kit":
             self.uyg.unbind(f"<KeyPress-{tus}>")
         self.uyg.unbind("<space>")
-        if self.devredildi:                          # kamera yeni ekranda calismaya devam ediyor
+        if self.devredildi:
             return
         self.yolculugu_kaydet()
         if hasattr(self, "kamera"):

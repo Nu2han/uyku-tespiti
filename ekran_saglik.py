@@ -1,8 +1,3 @@
-# ============================================================
-# 2. EKRAN: SAGLIK BILGILERI
-# Bir kez girilir, sonraki yolculuklarda hazir gelir.
-# ============================================================
-
 import customtkinter as ctk
 
 from risk import RAHATSIZLIKLAR
