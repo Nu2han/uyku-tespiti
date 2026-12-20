@@ -5,6 +5,7 @@ import wave
 
 import numpy as np
 
+ORNEKLEME = 44100
 SEVIYE_SAYISI = 10
 EN_KISIK_DB = -24         
 try:

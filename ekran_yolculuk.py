@@ -2,7 +2,7 @@ import time
 
 import customtkinter as ctk
 
-from risk import HISLER, SURELER, risk_hesapla
+from risk import HISLER, SURE_ARALIGI, SURELER, YOLLAR, risk_hesapla, saat_yazisi
 import tema
 from tema import Ekran, buton, etiket, kart, ust_bar, yazi
 
@@ -38,17 +38,29 @@ class YolculukEkrani(Ekran):
         self.uyku_yazisi = etiket(satir, "", 20, kalin=True, width=90)
         self.uyku_yazisi.pack(side="right")
 
+        self.soru(sol, "Saat kaçta yola çıkacaksınız?")
+        satir = ctk.CTkFrame(sol, fg_color="transparent")
+        satir.pack(fill="x", padx=28)
+        self.cikis = ctk.CTkSlider(satir, from_=0, to=23.5, number_of_steps=47, command=self.hesapla,
+                                   progress_color=tema.VURGU, button_color=tema.VURGU, button_hover_color=tema.VURGU)
+        simdi = time.localtime()
+        yarim_saat = -(-(simdi.tm_hour * 60 + simdi.tm_min) // 30) / 2
+        self.cikis.set(yarim_saat % 24)
+        self.cikis.pack(side="left", fill="x", expand=True)
+        self.cikis_yazisi = etiket(satir, "", 20, kalin=True, width=90)
+        self.cikis_yazisi.pack(side="right")
+
         self.soru(sol, "Yolculuk ne kadar sürecek?")
         self.sure = self.secenekler(sol, list(SURELER), "1-3 saat")
+
+        self.soru(sol, "Nerede araç kullanacaksınız?")
+        self.yol = self.secenekler(sol, list(YOLLAR), "Şehir içi")
 
         self.soru(sol, "Kendinizi nasıl hissediyorsunuz?")
         self.his = self.secenekler(sol, HISLER, "Normal")
 
-        saat = time.localtime().tm_hour
-        self.saat = saat
-        gece = "gece yolculuğu sayılır" if saat < 6 else "gece yolculuğu değil"
-        etiket(sol, f"Şu an saat {time.strftime('%H:%M')}  ·  {gece}", 13, tema.SOLUK).pack(
-            anchor="w", padx=28, pady=(26, 0))
+        self.varis = etiket(sol, "", 13, tema.SOLUK)
+        self.varis.pack(anchor="w", padx=28, pady=(18, 0))
 
         sag = kart(govde)
         sag.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
@@ -77,7 +89,7 @@ class YolculukEkrani(Ekran):
         self.hesapla()
 
     def soru(self, ust, metin):
-        etiket(ust, metin, 16, kalin=True).pack(anchor="w", padx=28, pady=(26, 10))
+        etiket(ust, metin, 16, kalin=True).pack(anchor="w", padx=28, pady=(18, 8))
 
     def secenekler(self, ust, degerler, secili):
         dugme = ctk.CTkSegmentedButton(ust, values=degerler, command=self.hesapla, height=40,
@@ -91,8 +103,13 @@ class YolculukEkrani(Ekran):
     def hesapla(self, _=None):
         uyku = self.uyku.get()
         self.uyku_yazisi.configure(text=f"{uyku:g} saat")
+        cikis = self.cikis.get()
+        self.cikis_yazisi.configure(text=saat_yazisi(cikis))
+        en_az, en_cok = SURE_ARALIGI[self.sure.get()]
+        self.varis.configure(text=f"Tahmini varış: {saat_yazisi(cikis + en_az)} - {saat_yazisi(cikis + en_cok)} arası")
+
         rahatsizliklar = self.uyg.db.rahatsizliklar(self.uyg.surucu["id"])
-        self.risk = risk_hesapla(uyku, self.sure.get(), self.his.get(), rahatsizliklar, self.saat)
+        self.risk = risk_hesapla(uyku, self.sure.get(), self.his.get(), rahatsizliklar, cikis, self.yol.get())
         self.risk["uyku_saati"] = uyku
 
         renk = seviye_rengi(self.risk["seviye"])

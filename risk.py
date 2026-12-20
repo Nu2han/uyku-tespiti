@@ -7,6 +7,11 @@ RAHATSIZLIKLAR = {
 }
 
 SURELER = {"1 saatten kısa": 0, "1-3 saat": 5, "3 saatten uzun": 15}
+SURE_ARALIGI = {"1 saatten kısa": (0.5, 1), "1-3 saat": (1, 3), "3 saatten uzun": (3, 5)}
+
+YOLLAR = {"Şehir içi": 0, "Şehirlerarası / otoyol": 10, "Dağ / köy yolu": 5}
+YOL_NEDENLERI = {"Şehirlerarası / otoyol": "Tekdüze uzun yol (otoyol)",
+                 "Dağ / köy yolu": "Virajlı, dikkat isteyen yol"}
 
 HISLER = ["Çok yorgun", "Yorgun", "Normal", "İyi", "Çok dinç"]
 
@@ -17,7 +22,22 @@ AYARLAR = {
 }
 
 
-def risk_hesapla(uyku_saati, sure, his, rahatsizliklar, saat):
+def saat_yazisi(saat):
+    saat %= 24
+    return f"{int(saat):02d}:{round(saat % 1 * 60):02d}"
+
+
+def aralikta_mi(cikis, sure, bas, son):
+    bitis = cikis + SURE_ARALIGI[sure][1]
+    adim = cikis
+    while adim <= bitis:
+        if bas <= adim % 24 < son:
+            return True
+        adim += 0.25
+    return False
+
+
+def risk_hesapla(uyku_saati, sure, his, rahatsizliklar, cikis, yol):
     nedenler = []
 
     if uyku_saati < 4:
@@ -34,8 +54,13 @@ def risk_hesapla(uyku_saati, sure, his, rahatsizliklar, saat):
     if his_puani:
         nedenler.append((his_puani, f"Kendini {his.lower()} hissediyor"))
 
-    if 0 <= saat < 6:
-        nedenler.append((15, "Gece yolculuğu (00:00-06:00)"))
+    if aralikta_mi(cikis, sure, 0, 6):
+        nedenler.append((15, "Yolculuk gece saatlerine denk geliyor (00:00-06:00)"))
+    elif aralikta_mi(cikis, sure, 14, 16):
+        nedenler.append((5, "Öğleden sonra uyku eğilimi (14:00-16:00)"))
+
+    if YOLLAR[yol]:
+        nedenler.append((YOLLAR[yol], YOL_NEDENLERI[yol]))
 
     for r in rahatsizliklar:
         if r in RAHATSIZLIKLAR:
