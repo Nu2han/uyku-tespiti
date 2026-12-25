@@ -8,12 +8,13 @@ from PIL import Image, ImageTk
 
 from alarm import SEVIYE_SAYISI, kisa_bip, seviye_db
 from ekran_surucu import sure_yazisi
-from motor import Motor
+from motor import OLAY_YAZISI, Motor
 import tema
 from tema import Ekran, avatar, buton, etiket, kart, mod_dugmesi, yazi
 from uyanma_testi import KIRPMA_HEDEFI
 
 KAMERA_GEN, KAMERA_YUK = 560, 420
+MOLA_UYARI_SAYISI, MOLA_PENCERESI = 3, 600
 
 
 def seviye_yazisi(seviye):
@@ -32,6 +33,7 @@ class TakipEkrani(Ekran):
         self.kare_no = 0
         self.oneri_gosterildi = False
         self.oneri_metni = None
+        self.son_mola_onerisi = 0
 
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
@@ -354,6 +356,13 @@ class TakipEkrani(Ekran):
             self.oneri_goster("Yorgunluk yüksek. Sürücü değiştirmeniz önerilir.")
             self.degistir_vurgula()
 
+        baslangic = max(self.son_mola_onerisi, gecen - MOLA_PENCERESI)
+        uyarilar = [t for t, ad in m.olaylar if ad in OLAY_YAZISI and t > baslangic]
+        if len(uyarilar) >= MOLA_UYARI_SAYISI:
+            self.son_mola_onerisi = gecen
+            self.oneri_goster("Kısa sürede 3 uyarı oldu. Güvenli bir yerde mola verin.")
+            kisa_bip()
+
         self.grafigi_ciz(esik)
 
     def degistir_vurgula(self):
@@ -409,7 +418,7 @@ class TakipEkrani(Ekran):
         self.calisiyor = False
         self.devredildi = True
         alanlar = ("motor", "kamera", "kare_no", "video_fps", "mola_ani", "oneri_gosterildi",
-                   "oneri_metni")
+                   "oneri_metni", "son_mola_onerisi")
         return {ad: getattr(self, ad) for ad in alanlar if hasattr(self, ad)}
 
     def yolculugu_kaydet(self):
