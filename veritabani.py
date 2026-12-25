@@ -68,8 +68,10 @@ class Veritabani:
 
     def surucu_sil(self, id):
         surucu = self.surucu(id)
-        if surucu and surucu["foto"] and os.path.exists(surucu["foto"]):
-            os.remove(surucu["foto"])
+        if surucu and surucu["foto"]:
+            yol = os.path.join(FOTO_KLASORU, surucu["foto"])
+            if os.path.exists(yol):
+                os.remove(yol)
         self.db.execute("DELETE FROM yolculuk WHERE surucu_id = ?", (id,))
         self.db.execute("DELETE FROM surucu WHERE id = ?", (id,))
         self.db.commit()
